@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "version": "1.2.4",
+  "version": "1.3.0",
   "download_page": "https://capcraft-zeta.vercel.app/",
-  "installer_url": "https://github.com/myflair77/Capcraft/releases/download/v1.2.4/Capcraft_Setup_v1.2.4.exe",
-  "sha256": "621cfba27a5ab8a8acfaf44b9b2e8be4f736762e7cb1c643e97d7cdf1556fe0c",
-  "installer_zip_url": "https://github.com/myflair77/Capcraft/releases/download/v1.2.4/Capcraft_Setup_v1.2.4.zip",
-  "zip_sha256": "48440ece8bbf0ecb8a2b420090436e363b52f09fe89b0317177597eddbaa04af",
-  "size": "610 MB",
-  "notes": "ZIP 원클릭 자동 업데이트 및 완료 알림, 편집창 새캡처 시 미니 실행창 함께 표시, 실행창 취소 버튼 및 50px 벡터 아이콘, 사용법·환경설정 외부 클릭 닫기, 선분·화살표 연결 2px 간격 및 좌우 대칭 여백 적용"
+  "installer_url": "https://github.com/myflair77/Capcraft/releases/download/v1.3.0/Capcraft_Setup_v1.3.0.exe",
+  "sha256": "8ec465f2253ebafbdf3e84888c6ecff05cb1a00f262dfbd2c48f80c03cbad3fc",
+  "installer_zip_url": "https://github.com/myflair77/Capcraft/releases/download/v1.3.0/Capcraft_Setup_v1.3.0.zip",
+  "zip_sha256": "0161f19a2dfc10141c5fb0521376f9dbf3044e310dc886e5fe2305c10f27eae9",
+  "size": "94 MB",
+  "notes": "초경량화 메이저 업데이트(610 MB → 94 MB): Windows 기본 Edge WebView2 전환, 오프라인 OCR 모델팩 최초 1회 자동 다운로드 분리, 불필요 번들 대폭 정리"
 }

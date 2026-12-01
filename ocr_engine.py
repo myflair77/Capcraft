@@ -25,8 +25,12 @@ class LocalOCR:
         deps = ROOT / '.ocr-deps'
         if sys.version_info[:2] == (3, 13) and deps.is_dir() and str(deps) not in sys.path:
             sys.path.append(str(deps))
-        model_root = ROOT / 'models' / 'ocr'
-        manifest = json.loads((model_root / 'manifest.json').read_text(encoding='utf-8'))
+        from ocr_pack_manager import resolve_ocr_models_dir
+        model_root = resolve_ocr_models_dir()
+        manifest_file = model_root / 'manifest.json'
+        if not manifest_file.is_file():
+            raise RuntimeError('OCR 모델팩이 설치되지 않았습니다. OCR 버튼을 다시 눌러 모델팩을 설치해 주세요.')
+        manifest = json.loads(manifest_file.read_text(encoding='utf-8'))
         paths = {}
         for name, entry in manifest['models'].items():
             path = model_root / entry['file']

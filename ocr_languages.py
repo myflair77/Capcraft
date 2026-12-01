@@ -1,15 +1,30 @@
-"""Language routing and offline labels. Recognition confidence is not a guarantee."""
+"""Language routing and offline labels. Lightweight 5-language Latin detector (zero 290MB lingua binary)."""
 import re
 
 LANGUAGES={'auto':'자동 판별 (10개 언어·한자)','ko':'한국어','hanja':'한자','en':'영어','es':'스페인어',
            'de':'독일어','fr':'프랑스어','it':'이탈리아어','ru':'러시아어','zh':'중국어','ja':'일본어','th':'태국어'}
 GROUPS={'ko':'rec','hanja':'cjk','en':'latin','es':'latin','de':'latin','fr':'latin','it':'latin','ru':'ru','zh':'cjk','ja':'cjk','th':'th'}
 
+_LATIN_STOPWORDS = {
+    'en': {'the','and','for','that','with','this','from','have','are','not','you','your','will','can','was','were','but','all','about','more'},
+    'es': {'que','los','las','una','por','con','para','como','pero','sus','del','más','este','esta','son','todo','también','sobre','entre','muy'},
+    'de': {'der','die','das','und','ist','nicht','mit','ein','eine','für','auf','den','von','sie','ich','auch','sich','dem','des','wie'},
+    'fr': {'les','des','une','est','pour','dans','que','qui','pas','sur','plus','avec','tout','nous','vous','sont','mais','comme','cette','aussi'},
+    'it': {'che','non','per','una','con','sono','del','della','anche','come','più','questo','questa','tutto','degli','nel','nella','dalla','gli','dei'},
+}
+_LATIN_DIACRITICS = {
+    'es': re.compile(r'[ñ¿¡áíóú]'),
+    'de': re.compile(r'[äöüß]'),
+    'fr': re.compile(r'[çœæêëîïûùàèé]'),
+    'it': re.compile(r'[àèéìòù]'),
+}
+
+
 def recognition_groups(language):
     if language=='auto':return ['rec','latin','ru','cjk','th']
     if language=='ko':return ['rec','cjk']
     return [GROUPS[language]]
-_detector=None
+
 
 def detect_language(text):
     if re.search('[가-힣]',text):return 'ko'
@@ -18,13 +33,20 @@ def detect_language(text):
     if re.search('[Ѐ-ӿ]',text):return 'ru'
     if re.search('[一-鿿]',text):return 'zh'
     if sum(c.isalpha() for c in text)<4:return 'unknown'
-    global _detector
-    if _detector is None:
-        from lingua import Language, LanguageDetectorBuilder
-        _detector=LanguageDetectorBuilder.from_languages(Language.ENGLISH,Language.SPANISH,
-            Language.GERMAN,Language.FRENCH,Language.ITALIAN).build()
-    result=_detector.detect_language_of(text)
-    return result.iso_code_639_1.name.lower() if result else 'unknown'
+    lower = text.lower()
+    words = re.findall(r"[a-zà-ÿœæß]+", lower)
+    scores = {lang: 0.0 for lang in ('en', 'es', 'de', 'fr', 'it')}
+    for w in words:
+        for lang, sw in _LATIN_STOPWORDS.items():
+            if w in sw:
+                scores[lang] += 2.0
+    for lang, pat in _LATIN_DIACRITICS.items():
+        hits = len(pat.findall(lower))
+        if hits:
+            scores[lang] += hits * (2.5 if lang in ('de', 'es') else 1.2)
+    best_lang, best_score = max(scores.items(), key=lambda item: item[1])
+    return best_lang if best_score > 0 else 'en'
+
 
 def choose_candidate(candidates):
     def rank(row):

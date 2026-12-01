@@ -23,7 +23,7 @@ class UpdatesTest(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.window = QWidget()
         self.service = UpdateService(self.window, self.temp.name)
-        self.manifest = dict(schema_version=1, version='1.3.0', download_page='https://example.com/download', notes='<b>plain text</b>')
+        self.manifest = dict(schema_version=1, version='9.9.0', download_page='https://example.com/download', notes='<b>plain text</b>')
     def tearDown(self):
         if self.service.dialog: self.service.dialog.close()
         self.window.close()
@@ -42,12 +42,12 @@ class UpdatesTest(unittest.TestCase):
         self.service.finished(Reply(self.manifest), False)
         box = self.service.dialog
         next(b for b in box.buttons() if '건너뛰기' in b.text()).click()
-        self.assertEqual(self.service.state['skipped'], '1.3.0')
+        self.assertEqual(self.service.state['skipped'], '9.9.0')
         self.service.finished(Reply(self.manifest), False)
         self.assertIsNone(self.service.dialog)
         self.service.finished(Reply(self.manifest), True)
         self.assertIsNotNone(self.service.dialog)
-        self.assertEqual(UpdateService(self.window, self.temp.name).state['skipped'], '1.3.0')
+        self.assertEqual(UpdateService(self.window, self.temp.name).state['skipped'], '9.9.0')
     def test_browser_only_after_explicit_download_click(self):
         with patch('update_service.QDesktopServices.openUrl', return_value=True) as opened:
             self.service.finished(Reply(self.manifest), True)

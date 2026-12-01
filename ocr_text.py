@@ -78,10 +78,12 @@ class ParagraphFormatter:
             if sys.version_info[:2]==(3,13) and deps.is_dir() and str(deps) not in sys.path:
                 sys.path.append(str(deps))
             from kiwipiepy import Kiwi
-            from kiwipiepy_model import get_model_path
-            model_path = get_model_path()
+            from ocr_pack_manager import resolve_kiwi_model_dir
+            model_path = resolve_kiwi_model_dir()
+            if model_path is None:
+                raise RuntimeError('문단 정리 모델 파일이 없습니다. OCR 모델팩을 먼저 설치해 주세요.')
             validate_spacing_models(model_path)
-            self.kiwi=Kiwi(num_workers=1, model_path=model_path, model_type='cong')
+            self.kiwi=Kiwi(num_workers=1, model_path=str(model_path), model_type='cong')
         return self.kiwi.space(text,reset_whitespace=False)
 
     def join(self, lines):

@@ -6,9 +6,17 @@ import ctypes
 import json
 from storage import atomic_write, write_json, HistoryWriter
 from PyQt6.QtWidgets import QApplication, QMainWindow, QFileDialog
-from PyQt6.QtWebEngineWidgets import QWebEngineView
-from PyQt6.QtWebEngineCore import QWebEngineSettings
-from PyQt6.QtWebChannel import QWebChannel
+try:
+    from PyQt6.QtWebEngineWidgets import QWebEngineView
+    from PyQt6.QtWebEngineCore import QWebEngineSettings
+    from PyQt6.QtWebChannel import QWebChannel
+    _HAS_QTWEBENGINE = True
+except ImportError:
+    QWebEngineView = None
+    QWebEngineSettings = None
+    QWebChannel = None
+    _HAS_QTWEBENGINE = False
+from webview2_host import WebView2Widget, WebView2Channel, is_webview2_available
 from PyQt6.QtCore import QObject, pyqtSlot, pyqtSignal, QUrl, Qt, QByteArray, QTimer
 from PyQt6.QtGui import QImage, QPainter, QPixmap, QIcon
 from print_window import PrintWindow
@@ -373,6 +381,8 @@ class Backend(QObject):
         self.ocr_service = OCRService(self)
         self.ocr_service.finished.connect(self.ocr_finished.emit)
         self.ocr_windows = {}
+        from ocr_pack_manager import OCRPackDownloader
+        self.ocr_pack = OCRPackDownloader(view.window())
         self.updates = UpdateService(
             view.window(),
             DATA_DIR,
@@ -413,15 +423,24 @@ class Backend(QObject):
 
     @pyqtSlot(str, str)
     def recognize_text(self, token, data):
-        self.ocr_service.submit(token, data)
+        self.ocr_pack.ensure_ready(
+            lambda: self.ocr_service.submit(token, data),
+            lambda err: self.ocr_finished.emit(token, json.dumps({'error': err}, ensure_ascii=False)),
+        )
 
     @pyqtSlot(str, str, str)
     def recognize_text_language(self, token, data, language):
-        self.ocr_service.submit(token, data, language=language)
+        self.ocr_pack.ensure_ready(
+            lambda: self.ocr_service.submit(token, data, language=language),
+            lambda err: self.ocr_finished.emit(token, json.dumps({'error': err}, ensure_ascii=False)),
+        )
 
     @pyqtSlot(str, str)
     def format_ocr_text(self, token, data):
-        self.ocr_service.submit(token, data, format_only=True)
+        self.ocr_pack.ensure_ready(
+            lambda: self.ocr_service.submit(token, data, format_only=True),
+            lambda err: self.ocr_finished.emit(token, json.dumps({'error': err}, ensure_ascii=False)),
+        )
 
     @pyqtSlot()
     def frontend_ready(self):
@@ -873,11 +892,17 @@ def main():
         main_window.resize(1200, 800)
         zoom_factor = 1.0
     
-    view = QWebEngineView()
-    view.settings().setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessRemoteUrls, True)
-    view.settings().setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessFileUrls, True)
-    
-    channel = QWebChannel()
+    use_webview2 = is_webview2_available() and ('--use-qtwebengine' not in sys.argv)
+    if use_webview2:
+        view = WebView2Widget()
+        channel = WebView2Channel()
+    elif _HAS_QTWEBENGINE:
+        view = QWebEngineView()
+        view.settings().setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessRemoteUrls, True)
+        view.settings().setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessFileUrls, True)
+        channel = QWebChannel()
+    else:
+        raise RuntimeError('WebView2 or QtWebEngine runtime not found')
     engine = CaptureEngine()
     controller = None
     if not direct_editor:
