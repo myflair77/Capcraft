@@ -327,6 +327,10 @@ class AppController(QObject):
         base_mode = "size" if str(mode).startswith("size_") else str(mode)
         self.launcher.set_selected_mode(base_mode)
 
+    def set_launcher_capturing(self, capturing):
+        if self.launcher is not None and hasattr(self.launcher, "set_capturing"):
+            self.launcher.set_capturing(capturing)
+
     def on_settings_saved(self, settings_dict):
         if self.launcher is not None and isinstance(settings_dict, dict):
             self.launcher.apply_theme(settings_dict.get("set_theme", "system"))
@@ -445,6 +449,7 @@ class Backend(QObject):
         self._capturing = True
         if self.controller is not None:
             self.controller.is_capturing = True
+            self.controller.set_launcher_capturing(True)
 
         post_action = None
         try:
@@ -515,6 +520,7 @@ class Backend(QObject):
             self._capturing = False
             if self.controller is not None:
                 self.controller.is_capturing = False
+                self.controller.set_launcher_capturing(False)
 
         if post_action is None:
             return
@@ -582,12 +588,12 @@ class Backend(QObject):
         try:
             if getattr(sys, 'frozen', False):
                 from _guide_resource import get_html
-                return get_html()
+                return get_html().replace("{{APP_VERSION}}", APP_DISPLAY_VERSION)
             else:
                 base_dir = os.path.dirname(os.path.abspath(__file__))
             path = os.path.join(base_dir, "guide.html")
             with open(path, "r", encoding="utf-8") as f:
-                return f.read()
+                return f.read().replace("{{APP_VERSION}}", APP_DISPLAY_VERSION)
         except Exception as e:
             return f"<p>안내 파일을 불러오는 중 오류가 발생했습니다: {e}</p>"
 
@@ -845,7 +851,7 @@ def main():
         )
 
     main_window = EditorMainWindow()
-    main_window.setWindowTitle(f"Capcraft v{APP_DISPLAY_VERSION}")
+    main_window.setWindowTitle("Capcraft")
     main_window.setWindowIcon(camera_icon)
     
     # 모니터 화면 크기의 70%로 창 크기 설정 및 중앙 배치
@@ -920,9 +926,13 @@ def main():
         position_window_on_active_screen(main_window, ratio=0.7)
         main_window.show()
         view.loadFinished.connect(lambda _ok: QTimer.singleShot(80, lambda: fit_editor_zoom_to_window(view)))
+        QTimer.singleShot(200, backend.updates.notify_if_updated)
     elif controller is not None:
-        # 알캡처 동일 로직: 실행 즉시 직접지정 캡처 대기상태(가로·세로 가이드라인) + 상단 모드 전환 실행창 표시
-        QTimer.singleShot(50, lambda: controller.start_capture_from_launcher("manual"))
+        # 업데이트 완료 알림이 있으면 먼저 표시한 뒤, 알캡처 동일 로직으로 캡처 대기상태 진입
+        def _startup_flow():
+            backend.updates.notify_if_updated()
+            controller.start_capture_from_launcher("manual")
+        QTimer.singleShot(50, _startup_flow)
     QTimer.singleShot(5000, backend.updates.check)
     
     sys.exit(app.exec())

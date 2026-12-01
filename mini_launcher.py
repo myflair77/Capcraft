@@ -1,5 +1,5 @@
 import sys
-from PyQt6.QtCore import QByteArray, QPoint, QSize, Qt, pyqtSignal
+from PyQt6.QtCore import QByteArray, QEvent, QPoint, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QCursor, QFont, QIcon, QPainter, QPixmap
 from PyQt6.QtWidgets import (
     QApplication,
@@ -29,18 +29,17 @@ CAPTURE_MODES = (
 )
 
 _ICON_SVGS = {
-    "new": (
+    "cancel": (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"'
-        ' stroke="{color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
-        '<path d="M6 2v14a2 2 0 0 0 2 2h14"/>'
-        '<path d="M18 22V8a2 2 0 0 0-2-2H2"/>'
-        '<line x1="12" y1="9" x2="12" y2="15"/>'
-        '<line x1="9" y1="12" x2="15" y2="12"/>'
+        ' stroke="{color}" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">'
+        '<circle cx="12" cy="12" r="9"/>'
+        '<line x1="15" y1="9" x2="9" y2="15"/>'
+        '<line x1="9" y1="9" x2="15" y2="15"/>'
         '</svg>'
     ),
     "manual": (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"'
-        ' stroke="{color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+        ' stroke="{color}" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">'
         '<path d="M4 17V5a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v7"/>'
         '<path d="M4 17a1 1 0 0 0 1 1h7"/>'
         '<line x1="18" y1="14" x2="18" y2="21"/>'
@@ -49,16 +48,16 @@ _ICON_SVGS = {
     ),
     "window": (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"'
-        ' stroke="{color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+        ' stroke="{color}" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">'
         '<rect x="3" y="4" width="18" height="16" rx="2"/>'
         '<line x1="3" y1="9" x2="21" y2="9"/>'
-        '<circle cx="6.5" cy="6.5" r="0.8" fill="{color}"/>'
-        '<circle cx="9.5" cy="6.5" r="0.8" fill="{color}"/>'
+        '<circle cx="6.5" cy="6.5" r="0.6" fill="{color}" stroke="none"/>'
+        '<circle cx="9.2" cy="6.5" r="0.6" fill="{color}" stroke="none"/>'
         '</svg>'
     ),
     "unit": (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"'
-        ' stroke="{color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+        ' stroke="{color}" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">'
         '<rect x="3" y="4" width="7" height="16" rx="1"/>'
         '<rect x="14" y="4" width="7" height="7" rx="1"/>'
         '<rect x="14" y="14" width="7" height="6" rx="1"/>'
@@ -66,7 +65,7 @@ _ICON_SVGS = {
     ),
     "full": (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"'
-        ' stroke="{color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+        ' stroke="{color}" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">'
         '<rect x="3" y="4" width="18" height="16" rx="2"/>'
         '<path d="M8 9H7v1"/>'
         '<path d="M16 9h1v1"/>'
@@ -76,15 +75,15 @@ _ICON_SVGS = {
     ),
     "scroll": (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"'
-        ' stroke="{color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+        ' stroke="{color}" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">'
         '<rect x="4" y="3" width="16" height="18" rx="2"/>'
-        '<path d="M12 7l-2.5 3h5z" fill="{color}"/>'
-        '<path d="M12 17l-2.5-3h5z" fill="{color}"/>'
+        '<polyline points="9.5 9.5 12 7 14.5 9.5"/>'
+        '<polyline points="9.5 14.5 12 17 14.5 14.5"/>'
         '</svg>'
     ),
     "size": (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"'
-        ' stroke="{color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+        ' stroke="{color}" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">'
         '<path d="M4 8V5a1 1 0 0 1 1-1h3"/>'
         '<path d="M16 4h3a1 1 0 0 1 1 1v3"/>'
         '<path d="M20 16v3a1 1 0 0 1-1 1h-3"/>'
@@ -97,7 +96,7 @@ _ICON_SVGS = {
     ),
     "list": (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"'
-        ' stroke="{color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+        ' stroke="{color}" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">'
         '<rect x="4" y="3" width="16" height="18" rx="2"/>'
         '<line x1="8" y1="3" x2="8" y2="21"/>'
         '<line x1="16" y1="3" x2="16" y2="21"/>'
@@ -107,7 +106,7 @@ _ICON_SVGS = {
     ),
     "menu": (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"'
-        ' stroke="{color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+        ' stroke="{color}" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">'
         '<line x1="4" y1="6" x2="20" y2="6"/>'
         '<line x1="4" y1="12" x2="20" y2="12"/>'
         '<line x1="4" y1="18" x2="20" y2="18"/>'
@@ -138,7 +137,7 @@ def _is_system_dark_mode() -> bool:
     return False
 
 
-def _render_svg_icon(svg_key: str, color: str, size: int = 24) -> QIcon:
+def _render_svg_icon(svg_key: str, color: str, size: int = 50) -> QIcon:
     svg_template = _ICON_SVGS.get(svg_key)
     if not svg_template or not _HAS_SVG:
         return QIcon()
@@ -148,6 +147,8 @@ def _render_svg_icon(svg_key: str, color: str, size: int = 24) -> QIcon:
     pixmap = QPixmap(px_size, px_size)
     pixmap.fill(Qt.GlobalColor.transparent)
     painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+    painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
     renderer.render(painter)
     painter.end()
     pixmap.setDevicePixelRatio(2.0)
@@ -195,13 +196,13 @@ class MiniLauncherWindow(QMainWindow):
     def selected_mode(self) -> str:
         return self._selected_mode
 
-    def _create_action_button(self, svg_key: str, label: str, min_width: int = 60) -> QToolButton:
+    def _create_action_button(self, svg_key: str, label: str, min_width: int = 74) -> QToolButton:
         btn = QToolButton(self)
         btn.setText(label)
         btn.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
-        btn.setIconSize(QSize(24, 24))
+        btn.setIconSize(QSize(50, 50))
         btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn.setMinimumSize(min_width, 66)
+        btn.setMinimumSize(min_width, 88)
         btn.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         font = QFont("Malgun Gothic", 9)
         btn.setFont(font)
@@ -213,7 +214,7 @@ class MiniLauncherWindow(QMainWindow):
         line.setFrameShape(QFrame.Shape.VLine)
         line.setFrameShadow(QFrame.Shadow.Plain)
         line.setFixedWidth(1)
-        line.setFixedHeight(44)
+        line.setFixedHeight(60)
         self._separators.append(line)
         return line
 
@@ -224,15 +225,18 @@ class MiniLauncherWindow(QMainWindow):
         layout.setContentsMargins(10, 8, 10, 8)
         layout.setSpacing(4)
 
-        self.btn_new = self._create_action_button("new", "새캡처", min_width=60)
-        self.btn_new.setToolTip("선택된 방식으로 바로 캡처")
-        self.btn_new.clicked.connect(lambda: self.capture_requested.emit(self._selected_mode))
-        layout.addWidget(self.btn_new)
+        self._cancel_hovered = False
+        self.btn_cancel = self._create_action_button("cancel", "취소", min_width=72)
+        self.btn_cancel.setObjectName("btn_cancel")
+        self.btn_cancel.setToolTip("캡처 대기 상태 해제 (ESC)")
+        self.btn_cancel.clicked.connect(self.cancel_capture_requested.emit)
+        self.btn_cancel.installEventFilter(self)
+        layout.addWidget(self.btn_cancel)
 
         layout.addWidget(self._create_separator())
 
         for mode_key, label in CAPTURE_MODES:
-            btn = self._create_action_button(mode_key, label, min_width=62)
+            btn = self._create_action_button(mode_key, label, min_width=74)
             btn.setCheckable(True)
             btn.clicked.connect(lambda _checked=False, m=mode_key: self._on_mode_clicked(m))
             self._mode_buttons[mode_key] = btn
@@ -240,12 +244,12 @@ class MiniLauncherWindow(QMainWindow):
 
         layout.addWidget(self._create_separator())
 
-        self.btn_list = self._create_action_button("list", "캡처목록", min_width=64)
+        self.btn_list = self._create_action_button("list", "캡처목록", min_width=76)
         self.btn_list.setToolTip("Capcraft 편집창 및 최근 캡처 목록 열기")
         self.btn_list.clicked.connect(self.editor_requested.emit)
         layout.addWidget(self.btn_list)
 
-        self.btn_menu = self._create_action_button("menu", "메뉴", min_width=56)
+        self.btn_menu = self._create_action_button("menu", "메뉴", min_width=68)
         self.btn_menu.setToolTip("설정 및 기타 메뉴")
         self.btn_menu.clicked.connect(self._show_popup_menu)
         layout.addWidget(self.btn_menu)
@@ -271,6 +275,36 @@ class MiniLauncherWindow(QMainWindow):
         self._selected_mode = mode_key
         for key, btn in self._mode_buttons.items():
             btn.setChecked(key == mode_key)
+
+    def set_capturing(self, capturing: bool):
+        self.btn_cancel.setEnabled(bool(capturing))
+        if not capturing:
+            self._cancel_hovered = False
+        self._update_cancel_button_icon()
+        if capturing:
+            self.set_selected_mode(self._selected_mode)
+        else:
+            for btn in self._mode_buttons.values():
+                btn.setChecked(False)
+
+    def _update_cancel_button_icon(self):
+        if not self.btn_cancel.isEnabled():
+            color = "#475569" if self._is_dark else "#cbd5e1"
+        elif self._cancel_hovered:
+            color = "#f87171" if self._is_dark else "#ef4444"
+        else:
+            color = "#e2e8f0" if self._is_dark else "#334155"
+        self.btn_cancel.setIcon(_render_svg_icon("cancel", color, size=50))
+
+    def eventFilter(self, obj, event):
+        if obj is getattr(self, "btn_cancel", None):
+            if event.type() == QEvent.Type.Enter:
+                self._cancel_hovered = True
+                self._update_cancel_button_icon()
+            elif event.type() == QEvent.Type.Leave:
+                self._cancel_hovered = False
+                self._update_cancel_button_icon()
+        return super().eventFilter(obj, event)
 
     def _show_popup_menu(self):
         pos = self.btn_menu.mapToGlobal(QPoint(0, self.btn_menu.height() + 4))
@@ -303,7 +337,7 @@ class MiniLauncherWindow(QMainWindow):
             checked_bg = "#e0f2fe"
             checked_fg = "#1d4ed8"
             sep_color = "#e2e8f0"
-            icon_color = "#1e293b"
+            icon_color = "#334155"
             menu_bg = "#ffffff"
             menu_border = "#cbd5e1"
 
@@ -317,8 +351,8 @@ class MiniLauncherWindow(QMainWindow):
                 background-color: transparent;
                 color: {fg};
                 border: none;
-                border-radius: 6px;
-                padding: 6px 4px 4px 4px;
+                border-radius: 8px;
+                padding: 8px 6px 6px 6px;
             }}
             QToolButton:hover {{
                 background-color: {hover};
@@ -327,6 +361,19 @@ class MiniLauncherWindow(QMainWindow):
                 background-color: {checked_bg};
                 color: {checked_fg};
                 font-weight: bold;
+            }}
+            QToolButton:disabled {{
+                color: {sep_color};
+            }}
+            QToolButton#btn_cancel {{
+                color: {fg};
+            }}
+            QToolButton#btn_cancel:hover {{
+                background-color: {"#3f1d24" if is_dark else "#fef2f2"};
+                color: {"#f87171" if is_dark else "#ef4444"};
+            }}
+            QToolButton#btn_cancel:disabled {{
+                color: {"#475569" if is_dark else "#cbd5e1"};
             }}
             QMenu {{
                 background-color: {menu_bg};
@@ -346,7 +393,10 @@ class MiniLauncherWindow(QMainWindow):
         for sep in self._separators:
             sep.setStyleSheet(f"background-color: {sep_color}; border: none;")
         for btn, svg_key in self._icon_buttons:
-            btn.setIcon(_render_svg_icon(svg_key, icon_color, size=24))
+            if svg_key == "cancel":
+                continue
+            btn.setIcon(_render_svg_icon(svg_key, icon_color, size=50))
+        self._update_cancel_button_icon()
 
     def _target_screen(self):
         # Prefer Win32 physical cursor coordinates so multi-monitor + disabled HiDPI picks the active screen.
@@ -361,8 +411,23 @@ class MiniLauncherWindow(QMainWindow):
                 pass
         return QApplication.screenAt(QCursor.pos()) or QApplication.primaryScreen()
 
-    def show_positioned(self):
-        if not self._positioned:
+    def _ensure_topmost(self):
+        if sys.platform == "win32":
+            try:
+                import ctypes
+                HWND_TOPMOST = -1
+                SWP_NOMOVE = 0x0002
+                SWP_NOSIZE = 0x0001
+                SWP_SHOWWINDOW = 0x0040
+                ctypes.windll.user32.SetWindowPos(
+                    int(self.winId()), HWND_TOPMOST, 0, 0, 0, 0,
+                    SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW,
+                )
+            except Exception:
+                pass
+
+    def show_positioned(self, reposition_to_cursor: bool = False):
+        if not self._positioned or reposition_to_cursor:
             screen = self._target_screen()
             if screen is not None:
                 avail = screen.availableGeometry()
@@ -374,6 +439,7 @@ class MiniLauncherWindow(QMainWindow):
         self.showNormal()
         self.raise_()
         self.activateWindow()
+        self._ensure_topmost()
 
     def keyPressEvent(self, event):
         if event.key() == Qt.Key.Key_Escape:

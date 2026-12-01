@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <title>Capcraft v1.2.3</title>
+    <title>Capcraft</title>
     <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
     <script defer src="vendor/emoji-picker.js"></script>
     <style>
@@ -18,7 +18,7 @@
             --accent-blue: #3b82f6;
             --accent-red: #ef4444;
             --border-color: #e2e8f0;
-            --sidebar-width: 170px;
+            --sidebar-width: 190px;
         }
 
         /* 우클릭 메뉴 스타일 */
@@ -621,7 +621,7 @@
             box-shadow: -5px 0 15px rgba(0, 0, 0, 0.05);
         }
 
-        #toolbar, #sub_toolbar {
+        #toolbar, #sub_toolbar, #sidebar {
             box-sizing: border-box;
         }
 
@@ -1915,7 +1915,7 @@
                 <circle cx="12" cy="13" r="4"></circle>
             </svg>
         </div>
-        <div class="program-name">Capcraft v1.2.2</div>
+        <div class="program-name">Capcraft</div>
         <div class="dev-name" style="margin-bottom: 10px;">개발: JBH</div>
 
         <button class="btn-nav" onclick="openGuide()">사용법</button>
@@ -3171,6 +3171,14 @@
             document.getElementById('overlay').style.display = 'none';
             document.querySelectorAll('.modal').forEach(m => m.style.display = 'none');
         }
+
+        document.getElementById('overlay').addEventListener('click', () => {
+            const guideModal = document.getElementById('modal_guide');
+            const settingsModal = document.getElementById('modal_settings');
+            if ((guideModal && guideModal.style.display === 'block') || (settingsModal && settingsModal.style.display === 'block')) {
+                closeModals();
+            }
+        });
 
         window.openGuide = async function () {
             if (pyBackend) {
@@ -4607,7 +4615,7 @@
         function applyFitZoom() {
             if (!hasActiveCanvas) return;
             let wsRect = workspace.getBoundingClientRect();
-            let fitZoom = (wsRect.width - 40) / canvas.width;
+            let fitZoom = (wsRect.width - 20) / canvas.width;
             if (canvas.height * fitZoom > wsRect.height - 40) { fitZoom = (wsRect.height - 40) / canvas.height; }
             if (fitZoom > 1.0) fitZoom = 1.0;
             currentZoom = fitZoom; panX = 0; panY = 0;
@@ -4617,7 +4625,7 @@
         function applyFitWidth() {
             if (!hasActiveCanvas) return;
             let wsRect = workspace.getBoundingClientRect();
-            let fitZoom = (wsRect.width - 40) / canvas.width;
+            let fitZoom = (wsRect.width - 20) / canvas.width;
             if (fitZoom > 10.0) fitZoom = 10.0;
             if (fitZoom < 0.1) fitZoom = 0.1;
             currentZoom = fitZoom; panX = 0; panY = 0;
@@ -9409,7 +9417,9 @@
 
         function calculateBoundarySnap(pointer, canvas, currentShapeToIgnore, forcedTarget = null) {
             const snapRadius = forcedTarget ? Infinity : 15;
+            const SNAP_OUTWARD_GAP = 2;
             let closestPoint = null;
+            let closestNormal = null;
             let closestObj = null;
             let minDist = snapRadius;
             const objects = forcedTarget ? [forcedTarget] : canvas.getObjects();
@@ -9428,6 +9438,19 @@
                 t = Math.max(0, Math.min(1, t));
                 return {x: x1 + t * (x2 - x1), y: y1 + t * (y2 - y1)};
             }
+            function outwardEdgeNormal(p1, p2, centerPt, refPt) {
+                const dx = p2.x - p1.x, dy = p2.y - p1.y;
+                const len = Math.hypot(dx, dy);
+                if (len < 1e-6) return null;
+                let nx = -dy / len, ny = dx / len;
+                const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
+                let dot = nx * (mx - centerPt.x) + ny * (my - centerPt.y);
+                if (Math.abs(dot) < 1e-4 && refPt) {
+                    dot = nx * (refPt.x - mx) + ny * (refPt.y - my);
+                }
+                if (dot < 0) { nx = -nx; ny = -ny; }
+                return { x: nx, y: ny };
+            }
 
             for (let i = objects.length - 1; i >= 0; i--) {
                 const obj = objects[i];
@@ -9438,6 +9461,7 @@
                 }
 
                 let matrix = obj.calcTransformMatrix();
+                let centerGlobal = fabric.util.transformPoint({x: 0, y: 0}, matrix);
 
                 if (obj.type === 'ellipse') {
                     let invMatrix = fabric.util.invertTransform(matrix);
@@ -9449,7 +9473,18 @@
                         let edgeLocalY = ry * Math.sin(angle);
                         let edgeGlobal = fabric.util.transformPoint({x: edgeLocalX, y: edgeLocalY}, matrix);
                         let dist = Math.hypot(pointer.x - edgeGlobal.x, pointer.y - edgeGlobal.y);
-                        if (dist < minDist) { minDist = dist; closestPoint = edgeGlobal; closestObj = obj; }
+                        if (dist < minDist) {
+                            minDist = dist;
+                            closestPoint = edgeGlobal;
+                            closestObj = obj;
+                            let nLocalX = Math.cos(angle) / rx;
+                            let nLocalY = Math.sin(angle) / ry;
+                            let nEndGlobal = fabric.util.transformPoint({x: edgeLocalX + nLocalX, y: edgeLocalY + nLocalY}, matrix);
+                            let nx = nEndGlobal.x - edgeGlobal.x;
+                            let ny = nEndGlobal.y - edgeGlobal.y;
+                            let nLen = Math.hypot(nx, ny);
+                            closestNormal = nLen > 1e-6 ? { x: nx / nLen, y: ny / nLen } : null;
+                        }
                     }
                 } else if (obj.type === 'polygon' && obj.points) {
                     let pts = obj.points.map(p => {
@@ -9460,7 +9495,12 @@
                     for(let j=0; j<pts.length; j++) {
                         let p1 = pts[j]; let p2 = pts[(j+1)%pts.length];
                         let dist = distToSegment(pointer.x, pointer.y, p1.x, p1.y, p2.x, p2.y);
-                        if (dist < minDist) { minDist = dist; closestPoint = closestPointOnSegment(pointer.x, pointer.y, p1.x, p1.y, p2.x, p2.y); closestObj = obj; }
+                        if (dist < minDist) {
+                            minDist = dist;
+                            closestPoint = closestPointOnSegment(pointer.x, pointer.y, p1.x, p1.y, p2.x, p2.y);
+                            closestNormal = outwardEdgeNormal(p1, p2, centerGlobal, pointer);
+                            closestObj = obj;
+                        }
                     }
                 } else {
                     let w = obj.width; let h = obj.height;
@@ -9470,11 +9510,28 @@
                     for(let j=0; j<pts.length; j++) {
                         let p1 = pts[j]; let p2 = pts[(j+1)%pts.length];
                         let dist = distToSegment(pointer.x, pointer.y, p1.x, p1.y, p2.x, p2.y);
-                        if (dist < minDist) { minDist = dist; closestPoint = closestPointOnSegment(pointer.x, pointer.y, p1.x, p1.y, p2.x, p2.y); closestObj = obj; }
+                        if (dist < minDist) {
+                            minDist = dist;
+                            closestPoint = closestPointOnSegment(pointer.x, pointer.y, p1.x, p1.y, p2.x, p2.y);
+                            closestNormal = outwardEdgeNormal(p1, p2, centerGlobal, pointer);
+                            closestObj = obj;
+                        }
                     }
                 }
             }
-            if (closestPoint) return { pt: closestPoint, target: closestObj };
+            if (closestPoint) {
+                if (closestNormal && closestObj) {
+                    const hasStroke = closestObj.stroke && closestObj.stroke !== 'transparent';
+                    const scale = Math.max(Math.abs(closestObj.scaleX || 1), Math.abs(closestObj.scaleY || 1));
+                    const strokePad = hasStroke ? ((closestObj.strokeWidth || 0) * scale) / 2 : 0;
+                    const totalGap = strokePad + SNAP_OUTWARD_GAP;
+                    closestPoint = {
+                        x: closestPoint.x + closestNormal.x * totalGap,
+                        y: closestPoint.y + closestNormal.y * totalGap
+                    };
+                }
+                return { pt: closestPoint, target: closestObj };
+            }
             return null;
         }
 

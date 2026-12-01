@@ -4,9 +4,11 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import sys
 import tempfile
 import time
+import zipfile
 from pathlib import Path
 from urllib.parse import urlsplit
 from PyQt6.QtCore import QObject, QUrl, Qt
@@ -55,12 +57,44 @@ def parse_manifest(raw):
         result['installer_url'] = https_url(data['installer_url'])
     if 'sha256' in data and data['sha256']:
         result['sha256'] = sha256_hex(data['sha256'])
+    if 'installer_zip_url' in data and data['installer_zip_url']:
+        result['installer_zip_url'] = https_url(data['installer_zip_url'])
+    if 'zip_sha256' in data and data['zip_sha256']:
+        result['zip_sha256'] = sha256_hex(data['zip_sha256'])
     if 'size' in data and data['size']:
         size = data['size']
         if not isinstance(size, str) or len(size) > 64:
             raise ValueError('Invalid size')
         result['size'] = size
     return result
+
+
+def select_download_target(data):
+    """Prefer ZIP installer bundle (avoids corporate .exe blocks), falling back to direct .exe."""
+    if data.get('installer_zip_url') and data.get('zip_sha256'):
+        return data['installer_zip_url'], data['zip_sha256'], True
+    if data.get('installer_url') and data.get('sha256'):
+        return data['installer_url'], data['sha256'], False
+    return None
+
+
+def extract_installer_from_zip(zip_path, dest_dir):
+    """Safely extract the installer .exe from a verified ZIP archive."""
+    dest_root = Path(dest_dir).resolve()
+    with zipfile.ZipFile(zip_path, 'r') as zf:
+        for info in zf.infolist():
+            if info.is_dir():
+                continue
+            name = Path(info.filename).name
+            if not name.lower().endswith('.exe'):
+                continue
+            target = (dest_root / name).resolve()
+            if target.parent != dest_root:
+                continue
+            with zf.open(info, 'r') as src, open(target, 'wb') as dst:
+                shutil.copyfileobj(src, dst, length=1024 * 1024)
+            return target
+    raise ValueError('No installer .exe found in ZIP archive')
 
 
 def launch_installer(installer_path):
@@ -94,6 +128,7 @@ class UpdateService(QObject):
         self._download_final_path = None
         self._download_hasher = None
         self._download_expected_sha256 = None
+        self._download_is_zip = False
         self._download_cancelled = False
         self.state = {}
         try:
@@ -112,6 +147,63 @@ class UpdateService(QObject):
     def set_enabled(self, enabled):
         self.state['enabled'] = bool(enabled)
         self.save()
+
+    def notify_if_updated(self):
+        """Show a one-time completion notice if the app was just upgraded to a newer version."""
+        try:
+            cur = version_tuple(APP_VERSION)
+        except ValueError:
+            return False
+
+        pending_from = self.state.get('pending_updated_from')
+        pending_to = self.state.get('pending_updated_to')
+        prev_ver = self.state.get('last_seen_version')
+
+        upgraded = False
+        from_ver = None
+        if pending_to:
+            try:
+                if cur >= version_tuple(pending_to):
+                    upgraded = True
+                    from_ver = pending_from or prev_ver
+            except ValueError:
+                pass
+        if not upgraded and prev_ver:
+            try:
+                if cur > version_tuple(prev_ver):
+                    upgraded = True
+                    from_ver = prev_ver
+            except ValueError:
+                pass
+
+        changed = False
+        if 'pending_updated_from' in self.state:
+            self.state.pop('pending_updated_from', None)
+            changed = True
+        if 'pending_updated_to' in self.state:
+            self.state.pop('pending_updated_to', None)
+            changed = True
+        if self.state.get('last_seen_version') != APP_VERSION:
+            self.state['last_seen_version'] = APP_VERSION
+            changed = True
+        if changed:
+            self.save()
+
+        if not upgraded:
+            return False
+
+        box = QMessageBox(self.parent())
+        box.setWindowTitle('Capcraft 업데이트 완료')
+        box.setIcon(QMessageBox.Icon.Information)
+        box.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, True)
+        if from_ver and from_ver != APP_VERSION:
+            box.setText(f'Capcraft 업데이트가 완료되었습니다.\n(v{from_ver} → v{APP_VERSION})')
+        else:
+            box.setText(f'Capcraft v{APP_VERSION} 버전으로 업데이트가 완료되었습니다.')
+        box.setStandardButtons(QMessageBox.StandardButton.Ok)
+        box.button(QMessageBox.StandardButton.Ok).setText('확인')
+        box.exec()
+        return True
 
     def message(self, text):
         if self.dialog:
@@ -177,7 +269,7 @@ class UpdateService(QObject):
                 return
             if not manual and (not self.state.get('enabled', True) or self.state.get('skipped') == data['version']):
                 return
-            can_direct = bool(data.get('installer_url') and data.get('sha256'))
+            can_direct = select_download_target(data) is not None
             if manual and can_direct:
                 # User explicitly clicked '지금 업데이트': start direct download & install immediately.
                 self.start_direct_update(data)
@@ -247,9 +339,14 @@ class UpdateService(QObject):
         """Download installer with progress bar, verify SHA-256, and launch silent upgrade."""
         if self.download_reply is not None:
             return
+        target = select_download_target(data)
+        if target is None:
+            self.message('업데이트 정보가 올바르지 않아 자동 업데이트를 진행할 수 없습니다.')
+            return
         try:
-            url = https_url(data.get('installer_url'))
-            expected_sha = sha256_hex(data.get('sha256'))
+            url, expected_sha, is_zip = target
+            url = https_url(url)
+            expected_sha = sha256_hex(expected_sha)
             ver = data['version']
             version_tuple(ver)
         except (ValueError, KeyError):
@@ -257,10 +354,11 @@ class UpdateService(QObject):
             return
 
         update_dir = Path(tempfile.gettempdir()) / 'CapcraftUpdate'
+        ext = 'zip' if is_zip else 'exe'
         try:
             update_dir.mkdir(parents=True, exist_ok=True)
-            final_path = update_dir / f'Capcraft_Setup_v{ver}.exe'
-            part_path = update_dir / f'Capcraft_Setup_v{ver}.exe.part'
+            final_path = update_dir / f'Capcraft_Setup_v{ver}.{ext}'
+            part_path = update_dir / f'Capcraft_Setup_v{ver}.{ext}.part'
             self._download_file = open(part_path, 'wb')
         except OSError:
             self.message('임시 폴더에 업데이트 파일을 저장할 수 없습니다.')
@@ -270,6 +368,7 @@ class UpdateService(QObject):
         self._download_final_path = final_path
         self._download_hasher = hashlib.sha256()
         self._download_expected_sha256 = expected_sha
+        self._download_is_zip = is_zip
         self._download_cancelled = False
 
         progress = QProgressDialog(f'Capcraft {ver} 업데이트를 다운로드하고 있습니다...', '취소', 0, 100, self.parent())
@@ -352,9 +451,28 @@ class UpdateService(QObject):
                     except OSError:
                         pass
                 os.replace(self._download_part_path, self._download_final_path)
+                installer_to_run = self._download_final_path
+                if self._download_is_zip:
+                    if self.progress_dialog is not None:
+                        self.progress_dialog.setMaximum(0)
+                        self.progress_dialog.setLabelText('업데이트 파일 압축을 해제하고 있습니다...')
+                        QApplication.processEvents()
+                    try:
+                        installer_to_run = extract_installer_from_zip(
+                            self._download_final_path,
+                            self._download_final_path.parent,
+                        )
+                    except (OSError, ValueError, zipfile.BadZipFile):
+                        self._cleanup_download_handles(remove_part=False)
+                        self.message('업데이트 압축 파일 해제에 실패했습니다.\n다운로드 페이지에서 직접 받아 설치해 주세요.')
+                        return
                 self._cleanup_download_handles(remove_part=False)
 
-                if launch_installer(self._download_final_path):
+                if launch_installer(installer_to_run):
+                    self.state['pending_updated_from'] = APP_VERSION
+                    self.state['pending_updated_to'] = data['version']
+                    self.state['last_seen_version'] = APP_VERSION
+                    self.save()
                     if callable(self.on_quit_for_update):
                         self.on_quit_for_update()
                     else:

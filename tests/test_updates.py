@@ -169,5 +169,75 @@ class UpdatesTest(unittest.TestCase):
             self.assertIn('SHA-256', svc.dialog.text())
             svc.dialog.close()
 
+    def test_direct_update_prefers_zip_and_extracts_installer(self):
+        import hashlib, io, tempfile, zipfile
+        from unittest.mock import MagicMock
+        from PyQt6.QtCore import QByteArray
+        from PyQt6.QtNetwork import QNetworkReply
+        from PyQt6.QtWidgets import QWidget
+
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, 'w', compression=zipfile.ZIP_STORED) as zf:
+            zf.writestr('Capcraft_Setup_v9.9.9.exe', b'MZ-fake-zip-installer')
+        zip_bytes = buf.getvalue()
+        zip_sha = hashlib.sha256(zip_bytes).hexdigest()
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            parent = QWidget()
+            svc = UpdateService(parent, tmpdir)
+            manifest = {
+                'version': '9.9.9',
+                'download_page': 'https://example.test/capcraft/',
+                'installer_url': 'https://example.test/Capcraft_Setup_v9.9.9.exe',
+                'sha256': '0' * 64,
+                'installer_zip_url': 'https://example.test/Capcraft_Setup_v9.9.9.zip',
+                'zip_sha256': zip_sha,
+                'notes': 'zip test',
+            }
+
+            class FakeZipReply:
+                def __init__(self, data):
+                    self._buf = data
+                    self.readyRead = MagicMock()
+                    self.downloadProgress = MagicMock()
+                    self.finished = MagicMock()
+                def error(self): return QNetworkReply.NetworkError.NoError
+                def readAll(self):
+                    data, self._buf = self._buf, b''
+                    return QByteArray(data)
+                def abort(self): pass
+                def deleteLater(self): pass
+
+            fake_reply = FakeZipReply(zip_bytes)
+            with patch.object(svc.manager, 'get', return_value=fake_reply) as get_mock, \
+                 patch('update_service.launch_installer', return_value=True) as launched:
+                svc.start_direct_update(manifest)
+                req_url = get_mock.call_args[0][0].url().toString()
+                self.assertEqual(req_url, manifest['installer_zip_url'])
+                svc._on_download_finished(fake_reply, manifest)
+                launched.assert_called_once()
+                launched_path = launched.call_args[0][0]
+                self.assertTrue(str(launched_path).endswith('Capcraft_Setup_v9.9.9.exe'))
+                self.assertEqual(launched_path.read_bytes(), b'MZ-fake-zip-installer')
+                if launched_path.exists():
+                    launched_path.unlink()
+                if svc._download_final_path and svc._download_final_path.exists():
+                    svc._download_final_path.unlink()
+
+    def test_notify_if_updated_fires_once(self):
+        import tempfile
+        from PyQt6.QtWidgets import QWidget, QMessageBox
+        with tempfile.TemporaryDirectory() as tmpdir:
+            parent = QWidget()
+            svc = UpdateService(parent, tmpdir)
+            svc.state['last_seen_version'] = '1.0.0'
+            svc.save()
+            with patch.object(QMessageBox, 'exec', return_value=QMessageBox.StandardButton.Ok) as exec_mock:
+                self.assertTrue(svc.notify_if_updated())
+                self.assertEqual(exec_mock.call_count, 1)
+                # Second launch should not fire again
+                self.assertFalse(svc.notify_if_updated())
+                self.assertEqual(exec_mock.call_count, 1)
+
 
 if __name__ == '__main__': unittest.main()

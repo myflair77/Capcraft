@@ -494,8 +494,7 @@
                     style="background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Capcraft
                     상세 사용법</span>
                 <span
-                    style="font-size: 0.9rem; font-weight: 500; color: var(--sub-text); -webkit-text-fill-color: var(--sub-text); vertical-align: middle;">버전:
-                    1.2.2</span>
+                    style="font-size: 0.9rem; font-weight: 500; color: var(--sub-text); -webkit-text-fill-color: var(--sub-text); vertical-align: middle;">버전: {{APP_VERSION}}</span>
             </h1>
             <p>각 버튼과 편집 도구들의 풍부한 핵심 기능을 안내해 드립니다.</p>
             <p>오류 신고 및 개선 제안: <a href="mailto:myflair77@gmail.com">myflair77@gmail.com</a></p>
@@ -1133,13 +1132,21 @@
             <div class="tip-banner">
                 <div class="tip-content">
                     <div class="tip-title">문제를 알려주실 때 함께 적어 주세요</div>
-                    <div class="tip-text">사용한 도구, 클릭·드래그 순서, 적용한 옵션, 이미지 크기와 오류 메시지를 적고 가능하면 재현 화면을 첨부해 <strong>myflair77@gmail.com</strong>으로 보내 주세요. 개인정보·비밀번호·민감한 원본 이미지가 첨부되지 않도록 확인하세요. 현재 안내는 Capcraft v1.2.3 기준입니다.</div>
+                    <div class="tip-text">사용한 도구, 클릭·드래그 순서, 적용한 옵션, 이미지 크기와 오류 메시지를 적고 가능하면 재현 화면을 첨부해 <strong>myflair77@gmail.com</strong>으로 보내 주세요. 개인정보·비밀번호·민감한 원본 이미지가 첨부되지 않도록 확인하세요. 현재 안내는 Capcraft v{{APP_VERSION}} 기준입니다.</div>
                 </div>
             </div>
         </div>
 
         <div class="section tip" id="guide-changelog">
             <div class="section-title">11. 업데이트 내역 (Changelog)<button type="button" class="toc-back-btn" onclick="var el=document.getElementById('guide-toc');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});" title="목차로 돌아가기">목차 ↑</button></div>
+            <div class="button-card" id="guide-item-11-v124">
+                <div class="button-header">v1.2.4 (2026-12-01)<button type="button" class="toc-back-btn" onclick="var el=document.getElementById('guide-toc');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});" title="목차로 돌아가기">목차 ↑</button></div>
+                <div class="sub-panel-box">
+                    <span>• <strong>ZIP 원클릭 자동 업데이트 &amp; 완료 알림:</strong> 회사 보안망 등에서 <code>.exe</code> 다운로드가 차단되는 환경에서도 <code>.zip</code> 자동 압축해제로 원클릭 업그레이드를 지원하며, 완료 후 첫 실행 시 안내 알림을 표시합니다.</span>
+                    <span>• <strong>미니 실행창 개선:</strong> 편집창 <code>새캡처</code> 클릭 시에도 미니 실행창이 함께 표시되며, 좌측 <code>취소</code> 버튼(호버 시 레드) 및 50×50px 얇은 벡터 아이콘으로 다듬었습니다.</span>
+                    <span>• <strong>편집창 사용성 개선:</strong> 사용법·환경설정 창 외부 클릭 닫기, 선분·화살표 개체 연결 시 2px 간격 유지, 캡처 이미지 좌우 10px 대칭 여백 정렬, 구 버전 바로가기 자동 정리.</span>
+                </div>
+            </div>
             <div class="button-card" id="guide-item-11-v123">
                 <div class="button-header">v1.2.3 (2026-11-24)<button type="button" class="toc-back-btn" onclick="var el=document.getElementById('guide-toc');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});" title="목차로 돌아가기">목차 ↑</button></div>
                 <div class="sub-panel-box">

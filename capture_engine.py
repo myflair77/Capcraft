@@ -602,7 +602,17 @@ class CaptureEngine:
         overlay.raise_()
         overlay.activateWindow()
         if toolbar_widget is not None:
-            toolbar_widget.show_positioned()
+            QApplication.processEvents()
+            try:
+                toolbar_widget.show_positioned(reposition_to_cursor=(preloaded_screen_data is None))
+            except TypeError:
+                toolbar_widget.show_positioned()
+            def _re_raise_toolbar():
+                if toolbar_widget.isVisible():
+                    toolbar_widget.raise_()
+                    if hasattr(toolbar_widget, '_ensure_topmost'):
+                        toolbar_widget._ensure_topmost()
+            QTimer.singleShot(30, _re_raise_toolbar)
 
         try:
             while overlay.isVisible():

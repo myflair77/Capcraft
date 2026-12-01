@@ -1,9 +1,11 @@
 {
   "schema_version": 1,
-  "version": "1.2.3",
+  "version": "1.2.4",
   "download_page": "https://capcraft-zeta.vercel.app/",
-  "installer_url": "https://github.com/myflair77/Capcraft/releases/download/v1.2.3/Capcraft_Setup_v1.2.3.exe",
-  "sha256": "b47cab1d1f4607a1d0b15b11a020f76062099bfab72b40aff2febeada22b551a",
+  "installer_url": "https://github.com/myflair77/Capcraft/releases/download/v1.2.4/Capcraft_Setup_v1.2.4.exe",
+  "sha256": "621cfba27a5ab8a8acfaf44b9b2e8be4f736762e7cb1c643e97d7cdf1556fe0c",
+  "installer_zip_url": "https://github.com/myflair77/Capcraft/releases/download/v1.2.4/Capcraft_Setup_v1.2.4.zip",
+  "zip_sha256": "48440ece8bbf0ecb8a2b420090436e363b52f09fe89b0317177597eddbaa04af",
   "size": "610 MB",
-  "notes": "실행 즉시 캡처 대기 진입(십자 가이드라인 즉시 표시), 캡처 대기 중 미니 실행창 모드 즉시 전환, 미니 실행창 포커스 상태에서도 ESC로 캡처 대기 해제"
+  "notes": "ZIP 원클릭 자동 업데이트 및 완료 알림, 편집창 새캡처 시 미니 실행창 함께 표시, 실행창 취소 버튼 및 50px 벡터 아이콘, 사용법·환경설정 외부 클릭 닫기, 선분·화살표 연결 2px 간격 및 좌우 대칭 여백 적용"
 }

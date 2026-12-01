@@ -107,20 +107,27 @@ class TestLauncherAndAutoCopy(unittest.TestCase):
     def test_mini_launcher_buttons_and_mode_selection(self):
         launcher = MiniLauncherWindow(theme_mode="light")
         captured_modes = []
+        cancel_clicks = []
         editor_clicks = []
         launcher.capture_requested.connect(captured_modes.append)
+        launcher.cancel_capture_requested.connect(lambda: cancel_clicks.append(True))
         launcher.editor_requested.connect(lambda: editor_clicks.append(True))
 
         self.assertEqual(launcher.selected_mode, "manual")
         launcher._mode_buttons["scroll"].click()
         self.assertEqual(launcher.selected_mode, "scroll")
-        launcher.btn_new.click()
+        launcher.set_capturing(True)
+        launcher.btn_cancel.click()
+        launcher.set_capturing(False)
+        self.assertFalse(launcher.btn_cancel.isEnabled())
+        self.assertFalse(any(btn.isChecked() for btn in launcher._mode_buttons.values()))
         launcher.btn_list.click()
         launcher.apply_theme("dark")
         launcher._allow_close = True
         launcher.close()
 
-        self.assertEqual(captured_modes, ["scroll", "scroll"])
+        self.assertEqual(captured_modes, ["scroll"])
+        self.assertEqual(cancel_clicks, [True])
         self.assertEqual(len(editor_clicks), 1)
 
     def test_capture_success_auto_copies_and_queues_until_frontend_ready(self):
