@@ -101,7 +101,7 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name='Capcraft v1.3.0',
+    name='Capcraft v1.3.1',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -121,5 +121,5 @@ coll = COLLECT(
     strip=False,
     upx=True,
     upx_exclude=[],
-    name='Capcraft v1.3.0',
+    name='Capcraft v1.3.1',
 )

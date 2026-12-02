@@ -13,3 +13,4 @@ dist-check/
 !Capcraft_v1.2.spec
 .ocr-deps/
 models/ocr/*.onnx
+distribution/downloads/

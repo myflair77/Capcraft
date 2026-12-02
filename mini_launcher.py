@@ -137,7 +137,43 @@ def _is_system_dark_mode() -> bool:
     return False
 
 
-def _render_svg_icon(svg_key: str, color: str, size: int = 50) -> QIcon:
+def _get_screen_dpi_scale(screen) -> float:
+    """Return Windows effective DPI scale (e.g. 1.0, 1.25, 1.5, 1.75) for the given QScreen."""
+    scale = 1.0
+    if sys.platform == "win32" and screen is not None:
+        try:
+            import ctypes
+            from ctypes import byref, c_uint, c_void_p
+
+            class POINT(ctypes.Structure):
+                _fields_ = [("x", ctypes.c_long), ("y", ctypes.c_long)]
+
+            geo = screen.geometry()
+            pt = POINT(geo.x() + geo.width() // 2, geo.y() + geo.height() // 2)
+            MONITOR_DEFAULTTONEAREST = 2
+            user32 = ctypes.windll.user32
+            user32.MonitorFromPoint.argtypes = [POINT, ctypes.c_ulong]
+            user32.MonitorFromPoint.restype = c_void_p
+            hmon = user32.MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST)
+            if hmon:
+                dpi_x = c_uint(96)
+                dpi_y = c_uint(96)
+                shcore = ctypes.windll.shcore
+                shcore.GetDpiForMonitor.argtypes = [c_void_p, ctypes.c_int, ctypes.POINTER(c_uint), ctypes.POINTER(c_uint)]
+                if shcore.GetDpiForMonitor(hmon, 0, byref(dpi_x), byref(dpi_y)) == 0 and dpi_x.value > 0:
+                    scale = dpi_x.value / 96.0
+        except Exception:
+            pass
+    if screen is not None:
+        sw = screen.availableGeometry().width()
+        if sw > 0:
+            # Keep total bar width comfortable relative to monitor width (~27-35%).
+            max_scale_for_width = max(0.9, (sw * 0.36) / 565.0)
+            scale = min(scale, max_scale_for_width)
+    return max(0.85, min(2.25, scale))
+
+
+def _render_svg_icon(svg_key: str, color: str, size: int = 28) -> QIcon:
     svg_template = _ICON_SVGS.get(svg_key)
     if not svg_template or not _HAS_SVG:
         return QIcon()
@@ -185,8 +221,11 @@ class MiniLauncherWindow(QMainWindow):
         self._mode_buttons: dict[str, QToolButton] = {}
         self._icon_buttons: list[tuple[QToolButton, str]] = []
         self._separators: list[QFrame] = []
+        self._dpi_scale = _get_screen_dpi_scale(self._target_screen())
+        self._icon_size = max(24, round(28 * self._dpi_scale))
 
         self._build_ui()
+        self._apply_dpi_scale(self._target_screen(), force=True)
         self.apply_theme(self._theme_mode)
         self.set_selected_mode(self._selected_mode)
         self.adjustSize()
@@ -287,6 +326,33 @@ class MiniLauncherWindow(QMainWindow):
             for btn in self._mode_buttons.values():
                 btn.setChecked(False)
 
+    def _apply_dpi_scale(self, screen, force: bool = False):
+        new_scale = _get_screen_dpi_scale(screen)
+        if not force and abs(new_scale - self._dpi_scale) < 0.05:
+            return
+        self._dpi_scale = new_scale
+        self._icon_size = max(24, round(28 * new_scale))
+        btn_h = max(58, round(50 * new_scale))
+        btn_w = max(60, round(42 * new_scale) + 18)
+        sep_h = max(36, round(34 * new_scale))
+        for btn, _svg_key in self._icon_buttons:
+            btn.setIconSize(QSize(self._icon_size, self._icon_size))
+            btn.setMinimumSize(btn_w, btn_h)
+        for sep in self._separators:
+            sep.setFixedHeight(sep_h)
+        if not force:
+            self._refresh_all_icons()
+            self.adjustSize()
+            self.setFixedSize(self.sizeHint())
+
+    def _refresh_all_icons(self):
+        icon_color = "#e2e8f0" if self._is_dark else "#334155"
+        for btn, svg_key in self._icon_buttons:
+            if svg_key == "cancel":
+                continue
+            btn.setIcon(_render_svg_icon(svg_key, icon_color, size=self._icon_size))
+        self._update_cancel_button_icon()
+
     def _update_cancel_button_icon(self):
         if not self.btn_cancel.isEnabled():
             color = "#475569" if self._is_dark else "#cbd5e1"
@@ -294,7 +360,7 @@ class MiniLauncherWindow(QMainWindow):
             color = "#f87171" if self._is_dark else "#ef4444"
         else:
             color = "#e2e8f0" if self._is_dark else "#334155"
-        self.btn_cancel.setIcon(_render_svg_icon("cancel", color, size=50))
+        self.btn_cancel.setIcon(_render_svg_icon("cancel", color, size=self._icon_size))
 
     def eventFilter(self, obj, event):
         if obj is getattr(self, "btn_cancel", None):
@@ -392,11 +458,7 @@ class MiniLauncherWindow(QMainWindow):
         )
         for sep in self._separators:
             sep.setStyleSheet(f"background-color: {sep_color}; border: none;")
-        for btn, svg_key in self._icon_buttons:
-            if svg_key == "cancel":
-                continue
-            btn.setIcon(_render_svg_icon(svg_key, icon_color, size=50))
-        self._update_cancel_button_icon()
+        self._refresh_all_icons()
 
     def _target_screen(self):
         # Prefer Win32 physical cursor coordinates so multi-monitor + disabled HiDPI picks the active screen.
@@ -430,6 +492,7 @@ class MiniLauncherWindow(QMainWindow):
         if not self._positioned or reposition_to_cursor:
             screen = self._target_screen()
             if screen is not None:
+                self._apply_dpi_scale(screen)
                 avail = screen.availableGeometry()
                 x = avail.x() + (avail.width() - self.width()) // 2
                 y = avail.top() + 36

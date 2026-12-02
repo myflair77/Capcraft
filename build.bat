@@ -14,7 +14,7 @@ call npm run vendor
 if errorlevel 1 exit /b 1
 .venv\Scripts\python.exe -m unittest discover -s tests
 if errorlevel 1 exit /b 1
-.venv\Scripts\python.exe -m PyInstaller --noconfirm --distpath dist-dev --workpath build\v1.3.0 Capcraft_v1.2.spec
+.venv\Scripts\python.exe -m PyInstaller --noconfirm --distpath dist-dev --workpath build\v1.3.1 Capcraft_v1.2.spec
 if errorlevel 1 exit /b 1
-echo v1.3.0 development build: dist-dev\Capcraft v1.3.0
+echo v1.3.1 development build: dist-dev\Capcraft v1.3.1
 echo Existing releases in dist are preserved.

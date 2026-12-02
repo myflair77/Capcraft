@@ -3322,10 +3322,8 @@
                 const left=Math.max(5,Math.min(bounds.left,right-bounds.width-5));
                 if(Math.abs(bounds.left-left)>.5)toolbar.style.left=left+'px';
             }
-            const inset=visible?Math.max(60,Math.ceil(toolbar.getBoundingClientRect().bottom)+12):60;
-            const top=Math.min(inset,Math.max(60,window.innerHeight-120));
-            if(workspace.style.top!==top+'px'){
-                workspace.style.top=top+'px';workspace.style.height=`calc(100vh - ${top}px)`;
+            if(workspace.style.top!=='60px'){
+                workspace.style.top='60px';workspace.style.height='calc(100vh - 60px)';
                 if(canvas)canvas.calcOffset();
             }
         }
@@ -3400,16 +3398,23 @@
 
                 currentZoom = newZoom;
             } else {
-                // 수직/수평 스크롤 처리
+                // 수직/수평 스크롤 처리 (옵션창이 열려 있어도 이미지 최상단까지 옵션창 아래로 스크롤 가능)
                 panY -= opt.deltaY;
                 let scaledH = canvas.height * currentZoom;
                 let wsRect = workspace.getBoundingClientRect();
+                const subTb = document.getElementById('sub_toolbar');
+                const subVisible = subTb && getComputedStyle(subTb).display !== 'none';
+                const extraTop = subVisible ? Math.max(0, Math.ceil(subTb.getBoundingClientRect().bottom) - wsRect.top + 16) : 0;
                 if (scaledH <= wsRect.height) {
-                    panY = 0;
+                    const topEdge = (wsRect.height - scaledH) / 2;
+                    const maxPanDown = Math.max(0, extraTop - topEdge);
+                    if (panY > maxPanDown) panY = maxPanDown;
+                    if (panY < 0) panY = 0;
                 } else {
-                    let maxPan = (scaledH - wsRect.height) / 2 + 50;
-                    if (panY > maxPan) panY = maxPan;
-                    if (panY < -maxPan) panY = -maxPan;
+                    let baseMaxPan = (scaledH - wsRect.height) / 2 + 50;
+                    let maxPanDown = baseMaxPan + extraTop;
+                    if (panY > maxPanDown) panY = maxPanDown;
+                    if (panY < -baseMaxPan) panY = -baseMaxPan;
                 }
             }
             updateCanvasTransform();

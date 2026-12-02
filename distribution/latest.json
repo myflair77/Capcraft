@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "version": "1.3.0",
+  "version": "1.3.1",
   "download_page": "https://capcraft-zeta.vercel.app/",
-  "installer_url": "https://github.com/myflair77/Capcraft/releases/download/v1.3.0/Capcraft_Setup_v1.3.0.exe",
-  "sha256": "8ec465f2253ebafbdf3e84888c6ecff05cb1a00f262dfbd2c48f80c03cbad3fc",
-  "installer_zip_url": "https://github.com/myflair77/Capcraft/releases/download/v1.3.0/Capcraft_Setup_v1.3.0.zip",
-  "zip_sha256": "0161f19a2dfc10141c5fb0521376f9dbf3044e310dc886e5fe2305c10f27eae9",
+  "installer_url": "https://capcraft-zeta.vercel.app/downloads/Capcraft_Setup_v1.3.1.exe",
+  "sha256": "0ff5c7b782b63c567b3c6233f8afa20ffcd85d526ba4365119b29dfe13c48fe0",
+  "installer_zip_url": "https://capcraft-zeta.vercel.app/downloads/Capcraft_Setup_v1.3.1.zip",
+  "zip_sha256": "da5db1e4ca32db32c8bc89a16a4b01b5f7423389bce7c013695cc8446f02bb53",
   "size": "94 MB",
-  "notes": "초경량화 메이저 업데이트(610 MB → 94 MB): Windows 기본 Edge WebView2 전환, 오프라인 OCR 모델팩 최초 1회 자동 다운로드 분리, 불필요 번들 대폭 정리"
+  "notes": "미니 실행창 모니터 DPI 자동 스케일링, 편집창 옵션창 고정 및 상단 스크롤 여유, Vercel 직접 다운로드 호스팅 적용"
 }
