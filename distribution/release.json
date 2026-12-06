@@ -1,10 +1,10 @@
 {
   "ready": true,
-  "version": "1.3.1",
-  "display_version": "1.3.1",
-  "installer_url": "https://capcraft-zeta.vercel.app/downloads/Capcraft_Setup_v1.3.1.exe",
-  "installer_zip_url": "https://capcraft-zeta.vercel.app/downloads/Capcraft_Setup_v1.3.1.zip",
+  "version": "1.3.2",
+  "display_version": "1.3.2",
+  "installer_url": "https://capcraft-zeta.vercel.app/downloads/Capcraft_Setup_v1.3.2.exe",
+  "installer_zip_url": "https://capcraft-zeta.vercel.app/downloads/Capcraft_Setup_v1.3.2.zip",
   "size": "94 MB",
-  "sha256": "0ff5c7b782b63c567b3c6233f8afa20ffcd85d526ba4365119b29dfe13c48fe0",
-  "zip_sha256": "da5db1e4ca32db32c8bc89a16a4b01b5f7423389bce7c013695cc8446f02bb53"
+  "sha256": "587c8296b88038659083c03e0e292fb15802804faf068470227b1c007db3226c",
+  "zip_sha256": "da1e27ae57d6b29ca377352cfc6d7b00deb801ad81f7cc5e6dcd5fa66619de2f"
 }

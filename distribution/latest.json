@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "version": "1.3.1",
+  "version": "1.3.2",
   "download_page": "https://capcraft-zeta.vercel.app/",
-  "installer_url": "https://capcraft-zeta.vercel.app/downloads/Capcraft_Setup_v1.3.1.exe",
-  "sha256": "0ff5c7b782b63c567b3c6233f8afa20ffcd85d526ba4365119b29dfe13c48fe0",
-  "installer_zip_url": "https://capcraft-zeta.vercel.app/downloads/Capcraft_Setup_v1.3.1.zip",
-  "zip_sha256": "da5db1e4ca32db32c8bc89a16a4b01b5f7423389bce7c013695cc8446f02bb53",
+  "installer_url": "https://capcraft-zeta.vercel.app/downloads/Capcraft_Setup_v1.3.2.exe",
+  "sha256": "587c8296b88038659083c03e0e292fb15802804faf068470227b1c007db3226c",
+  "installer_zip_url": "https://capcraft-zeta.vercel.app/downloads/Capcraft_Setup_v1.3.2.zip",
+  "zip_sha256": "da1e27ae57d6b29ca377352cfc6d7b00deb801ad81f7cc5e6dcd5fa66619de2f",
   "size": "94 MB",
-  "notes": "미니 실행창 모니터 DPI 자동 스케일링, 편집창 옵션창 고정 및 상단 스크롤 여유, Vercel 직접 다운로드 호스팅 적용"
+  "notes": "실행파일 이름 Capcraft.exe 영구 고정 및 기존 바탕화면·작업표시줄 단축아이콘 자동 연결 마이그레이션 적용"
 }

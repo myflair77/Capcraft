@@ -1,5 +1,5 @@
-APP_VERSION = "1.3.1"
-APP_DISPLAY_VERSION = "1.3.1"
+APP_VERSION = "1.3.2"
+APP_DISPLAY_VERSION = "1.3.2"
 UPDATE_MANIFEST_URL = "https://capcraft-zeta.vercel.app/latest.json"
 OCR_PACK_URL = "https://github.com/myflair77/Capcraft/releases/download/ocr-pack-v1/Capcraft_OCR_Pack_v1.zip"
 OCR_PACK_SHA256 = "1cfe8c1df51faf493046e3f48444947dd8686e39b8a6ef449089a353a0ddf840"
